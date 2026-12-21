@@ -1,0 +1,18 @@
+onboarding = false
+
+[ui.sound]
+# Attenuated copies (30% amplitude, -10.5 dB) of the built-in chimes.
+# 60% versions kept in sounds/.backup-60/.
+done_path = "sounds/done.mp3"
+request_path = "sounds/request.mp3"
+
+[keys]
+# Default "ctrl+v" intercepts Ctrl+V in the Herdr client before the pane
+# app (OpenCode prompt.paste) ever sees it, breaking image insertion.
+# Moved to ctrl+alt+v (remote-session image bridging only).
+remote_image_paste = "ctrl+alt+v"
+split_vertical = "prefix+="
+focus_pane_left = "alt+left"
+focus_pane_down = "alt+down"
+focus_pane_up = "alt+up"
+focus_pane_right = "alt+right"

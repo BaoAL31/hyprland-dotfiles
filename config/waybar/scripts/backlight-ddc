@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+# Read and adjust screen brightness through DDC/CI, falling back to
+# brightnessctl for laptop panels (which do not support DDC/CI).
+# Dependencies: ddcutil, brightnessctl, libnotify (timeout 2 notify-send)
+
+set -u
+
+display=${DDCUTIL_DISPLAY:-1}
+step=${2:-5}
+icons=("" "" "" "" "" "" "" "" "")
+
+read_level() {
+	local values current max
+
+	if command -v ddcutil >/dev/null 2>&1 &&
+		values=$(ddcutil --display "$display" getvcp 10 --brief 2>/dev/null); then
+		# Brief output: VCP 10 C <current> <max>
+		read -r _ _ _ current max _ <<< "$values"
+		if [[ $current =~ ^[0-9]+$ && $max =~ ^[0-9]+$ && $max -gt 0 ]]; then
+			backend=ddc
+			percent=$(( (current * 100 + max / 2) / max ))
+			(( percent > 100 )) && percent=100
+			icon=${icons[$((percent * (${#icons[@]} - 1) / 100))]}
+			return 0
+		fi
+	fi
+
+	if command -v brightnessctl >/dev/null 2>&1 &&
+		values=$(brightnessctl -m 2>/dev/null); then
+		# machine-readable: name,class,current,percent%,max
+		current=${values%%,*}
+		percent=${values#*,}; percent=${percent#*,}; percent=${percent#*,}
+		percent=${percent%%,*}
+		percent=${percent%\%}
+		if [[ $percent =~ ^[0-9]+$ ]]; then
+			backend=backlight
+			(( percent > 100 )) && percent=100
+			icon=${icons[$((percent * (${#icons[@]} - 1) / 100))]}
+			return 0
+		fi
+	fi
+
+	return 1
+}
+
+print_status() {
+	if ! read_level; then
+		printf '{"text":"󰃠 N/A","tooltip":"Screen brightness unavailable via DDC/CI or brightnessctl"}\n'
+		return 1
+	fi
+
+	printf '{"text":"%s %d%%","tooltip":"Screen Brightness: %d%% (%s)"}\n' \
+		"$icon" "$percent" "$percent" "$backend"
+}
+
+adjust() {
+	local option=$1 operator
+
+	if ! [[ $step =~ ^[1-9][0-9]*$ ]]; then
+		printf '%s: step must be an integer greater than 0\n' "${0##*/}" >&2
+		return 1
+	fi
+
+	case $option in
+		up) operator="+" ;;
+		down) operator="-" ;;
+		*) return 1 ;;
+	esac
+
+	local ok=0
+	if [[ ${backend:-} == ddc ]] || { [[ -z ${backend:-} ]] && read_level && [[ $backend == ddc ]]; }; then
+		ddcutil --display "$display" setvcp 10 "$operator" "$step" >/dev/null 2>&1 && ok=1
+	fi
+	if (( ! ok )) && command -v brightnessctl >/dev/null 2>&1; then
+		brightnessctl -e4 -n2 set "${step}%${operator}" >/dev/null 2>&1 && ok=1
+	fi
+	if (( ! ok )) || ! read_level; then
+		timeout 2 notify-send "Unable to change screen brightness" --icon contrast >/dev/null 2>&1 || true
+		return 1
+	fi
+
+	timeout 2 notify-send "Brightness: $percent%" --icon contrast \
+		--hint "int:value:$percent" \
+		--hint "string:x-canonical-private-synchronous:backlight" >/dev/null 2>&1 || true
+}
+
+case ${1:-status} in
+	status) print_status ;;
+	up|down) adjust "$1" ;;
+	*)
+		printf 'Usage: %s [status|up|down] [step]\n' "${0##*/}" >&2
+		exit 1
+		;;
+esac

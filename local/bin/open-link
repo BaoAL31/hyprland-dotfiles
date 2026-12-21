@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Open a URL in a NEW Firefox window on the *currently focused* Hyprland
+# workspace. Never reuse a window from another workspace (plain
+# `firefox <url>` remote-opens a tab in the MRU window and Hyprland
+# follows it across workspaces).
+#
+# Hyprland instance discovery: do NOT trust the inherited
+# HYPRLAND_INSTANCE_SIGNATURE -- after a compositor restart it points at a
+# dead socket in long-running apps, which used to silently degrade this
+# script to the plain-firefox fallback. Probe live instance dirs in
+# /run/user/$UID/hypr/ (newest first) until one answers.
+#
+# Debug:  OPEN_LINK_DRY=1 open-link https://example.com
+# Log:    ~/.cache/open-link.log
+set -uo pipefail
+
+FF=/usr/lib/firefox/firefox
+LOG="${XDG_CACHE_HOME:-$HOME/.cache}/open-link.log"
+url="${1-}"
+
+[ -z "$url" ] && exit 0
+
+log() { printf '%s %s\n' "$(date -Is)" "$*" >>"$LOG" 2>/dev/null; }
+
+# Resolve a live Hyprland instance signature.
+SIG="${HYPRLAND_INSTANCE_SIGNATURE:-}"
+hypr_ok() {
+  [ -n "$SIG" ] && HYPRLAND_INSTANCE_SIGNATURE="$SIG" \
+    timeout 2 hyprctl activeworkspace -j >/dev/null 2>&1
+}
+if ! hypr_ok; then
+  SIG=""
+  for d in $(ls -t "/run/user/$(id -u)/hypr" 2>/dev/null); do
+    SIG="$d"
+    if hypr_ok; then break; fi
+    SIG=""
+  done
+fi
+
+# Not in a Hyprland session (or hyprctl missing): behave like stock xdg-open.
+if ! command -v hyprctl >/dev/null 2>&1 || [ -z "$SIG" ]; then
+  log "no live hyprland instance; fallback for $url"
+  exec "$FF" "$url"
+fi
+export HYPRLAND_INSTANCE_SIGNATURE="$SIG"
+
+ws=$(hyprctl activeworkspace -j 2>/dev/null |
+  python3 -c 'import sys,json;print(json.load(sys.stdin).get("id",""))' 2>/dev/null)
+ws="${ws:-?}"
+
+if [ -n "${OPEN_LINK_DRY:-}" ]; then
+  echo "sig=$SIG ws=$ws -> new window ($url)"
+  exit 0
+fi
+
+log "ws=$ws new_window sig=$SIG url=$url"
+exec "$FF" --new-window "$url"

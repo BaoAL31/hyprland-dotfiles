@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Firefox (this workspace)
+Comment=Open the link in Firefox on the workspace you are currently on
+Exec=open-link %u
+MimeType=x-scheme-handler/http;x-scheme-handler/https;text/html;image/png;image/jpeg;
+Icon=firefox
+Terminal=false
+NoDisplay=true
+StartupNotify=false
+StartupWMClass=firefox

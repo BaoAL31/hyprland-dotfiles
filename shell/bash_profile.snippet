@@ -1,0 +1,8 @@
+# Start Hyprland automatically when you log in on tty1.
+# Add to ~/.bash_profile (or ~/.profile).
+if [[ -z "$DISPLAY" && -z "$WAYLAND_DISPLAY" && "$(tty)" == "/dev/tty1" ]]; then
+    exec Hyprland
+fi
+
+# ~/.local/bin is where brightness-step, open-link, etc. live.
+export PATH="$HOME/.local/bin:$PATH"

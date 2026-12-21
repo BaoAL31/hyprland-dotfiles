@@ -1,0 +1,9 @@
+{
+	"custom/backlight": {
+		"exec": "~/.config/waybar/scripts/backlight-ddc",
+		"return-type": "json",
+		"interval": 2,
+		"on-scroll-up": "~/.config/waybar/scripts/backlight-ddc up 5",
+		"on-scroll-down": "~/.config/waybar/scripts/backlight-ddc down 5"
+	}
+}
