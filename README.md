@@ -29,7 +29,9 @@ config/                 ->  ~/.config/
   pavucontrol.ini
   herdr/config.toml         optional: Herdr keybinds (only if you use Herdr)
 local/
-  bin/brightness-step       DDC/CI brightness step helper (python3, ddcutil)
+  bin/brightness-step       DDC/CI brightness step helper (python3, ddcutil):
+                            one relative `setvcp 10 +/- N` per press, non-blocking
+                            lock so overlapping key-repeats are dropped, not queued
   bin/open-link             open a URL in a new Firefox window on the current
                             Hyprland workspace (used by the mimeapps entries)
   share/applications/firefox-current-workspace.desktop
@@ -139,8 +141,15 @@ Hyprland's own errors appear in the terminal it was started from (or
   optionally Herdr keybinds in `config/herdr/config.toml`.
 - **Brightness** — `brightness-step` uses `ddcutil` (DDC/CI over I2C); make
   sure your user can access `/dev/i2c-*` (usually the `i2c` group, or a udev
-  rule). Waybar's brightness module falls back to `brightnessctl` on laptop
-  panels. To control a different DDC display: `DDCUTIL_DISPLAY=n`.
+  rule). It sends a single **relative** `setvcp 10 +N/-N` (no read-back) and
+  uses a non-blocking lock that drops repeats arriving while the previous
+  write is still in flight, so holding the hotkey steps smoothly (~8/s on this
+  monitor) and nothing keeps stepping after you release it. It also works with
+  relative changes made elsewhere (e.g. scrolling the Waybar brightness
+  module), unlike the earlier absolute-value version with its own state file.
+  Waybar's brightness module falls back to `brightnessctl` on laptop
+  panels. To control a different DDC display: `DDCUTIL_DISPLAY=n` (Waybar
+  module only).
 - **Input method** — fcitx5 is configured with Unikey (Vietnamese, Telex) as
   the default IM. Change or remove via `fcitx5-configtool`.
 - **CS2 / audio rules** — `pipewire/…/10-cs2-silent-sink.conf` and the two
@@ -378,6 +387,15 @@ Skip the whole folder if you don't use Herdr.
 6. Upstream `waybar/install` helper script removed (it is unrelated to this
    setup and would overwrite files if run).
 7. Excluded personal/stateful files — see *What is deliberately NOT included*.
+8. `local/bin/brightness-step` rewritten: the hot path is a single **relative**
+   `ddcutil --noverify setvcp 10 +N|-N` with a **non-blocking** lock instead of
+   read-state → absolute `setvcp` under a blocking `flock` + 200 ms throttle.
+   The old version dropped fast taps inside 200 ms and queued the remaining
+   repeat processes, which then kept stepping the monitor after the key was
+   released; the new one applies every press immediately (~130 ms round trip
+   including python + ddcutil) and drops only repeats that overlap an in-flight
+   write. It no longer keeps a brightness value in a state file, so changes
+   made from the Waybar scroll module (relative `setvcp`) can't desync it.
 
 ## Updating the repo from the live machine
 
