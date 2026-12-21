@@ -98,16 +98,45 @@ Hyprland's own errors appear in the terminal it was started from (or
 - **Autostart** — `hl.on("hyprland.start", …)` in `hyprland.lua` launches
   cliphist watchers, waybar, fcitx5, blueman-applet, Firefox and Steam. Remove
   apps you don't want; the Herdr line is commented out.
-- **Keybinds** — `SUPER` is the modifier. Common ones:
-  `SUPER+Q` kitty, `SUPER+R`/`SUPER+D` fuzzel, `SUPER+E` dolphin,
-  `SUPER+V` clipboard history (cliphist + fuzzel), `SUPER+C` close,
-  `SUPER+M` exit, `SUPER+F` maximize, `SUPER+SHIFT+F` fullscreen,
-  `SUPER+P` pseudo-tile, `SUPER+J` toggle split,
-  `SUPER+arrows` focus, `SUPER+SHIFT+arrows` move,
-  `SUPER+ALT+arrows` resize, `SUPER+1..0` workspaces,
-  `SUPER+S` scratchpad, `SUPER+SHIFT+S` region screenshot (hyprshot),
-  `SUPER+Page_Up/Down` and `XF86MonBrightness*` brightness-step,
-  `ALT+Z` toggle fcitx5.
+- **Keybinds** — complete list (also see the `BINDS` section of `hyprland.lua`,
+  which is the source of truth). `SUPER` (the Windows key) is the main modifier:
+
+  | Bind | Action |
+  |---|---|
+  | `SUPER+Q` | open kitty |
+  | `SUPER+R` / `SUPER+D` / tap `Super_L` | fuzzel launcher (tap toggles) |
+  | `SUPER+E` | dolphin file manager |
+  | `SUPER+V` | clipboard history picker (cliphist + fuzzel) |
+  | `SUPER+C` | close window |
+  | `SUPER+M` | exit Hyprland (`hyprshutdown` if installed, else `hyprctl dispatch exit`) |
+  | `SUPER+B` | reload waybar (`pkill -USR1 waybar`) |
+  | `SUPER+F` | toggle maximize |
+  | `SUPER+SHIFT+F` | toggle fullscreen |
+  | `SUPER+P` | toggle pseudo-tile |
+  | `SUPER+J` | toggle split (dwindle) |
+  | `SUPER+arrows` | move focus |
+  | `SUPER+SHIFT+arrows` | move window |
+  | `SUPER+ALT+arrows` | resize window (40 px, repeat) |
+  | `SUPER+ALT` + LMB / RMB | drag move / resize window |
+  | `SUPER+1..0` | switch workspace 1–10 |
+  | `SUPER+SHIFT+1..0` | move window to workspace 1–10 |
+  | `CTRL+SUPER+left/right` | previous / next workspace |
+  | `CTRL+SHIFT+SUPER+left/right` | move window to previous / next workspace |
+  | `SUPER+mouse wheel down/up` | next / previous workspace |
+  | `SUPER+S` | toggle scratchpad (`special:magic`) |
+  | `SUPER+ALT+S` | move window to scratchpad |
+  | `SUPER+SHIFT+S` | region screenshot → `~/Pictures/Screenshots` (hyprshot) |
+  | `ALT+Tab` | cycle windows |
+  | `ALT+Z` | toggle fcitx5 input method |
+  | `SUPER+Page_Up` / `SUPER+Page_Down` | brightness ±5 (`brightness-step`) |
+  | `XF86AudioRaise/Lower/Mute` | volume via `wpctl` |
+  | `XF86AudioMicMute` | toggle mic mute |
+  | `XF86AudioNext/Prev/Play/Pause` | media via `playerctl` |
+  | `XF86MonBrightnessUp/Down` | brightness ±5 (`brightness-step`) |
+
+  Also included: kitty key overrides in `config/kitty/kitty.conf`
+  (`Ctrl+C` copy-or-interrupt, `Ctrl+V` paste, `copy_on_select`), and
+  optionally Herdr keybinds in `config/herdr/config.toml`.
 - **Brightness** — `brightness-step` uses `ddcutil` (DDC/CI over I2C); make
   sure your user can access `/dev/i2c-*` (usually the `i2c` group, or a udev
   rule). Waybar's brightness module falls back to `brightnessctl` on laptop
